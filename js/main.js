@@ -239,11 +239,17 @@ document.addEventListener('DOMContentLoaded', () => {
         return amount;
     };
 
+    let extraRowCounter = 0;
+
     /**
      * Creates and appends an extra charge input row in the form.
      * @param {{ name?: string, amount?: string, focusTarget?: 'name' | 'amount' }} options
      */
     const createExtraChargeRow = ({ name = '', amount = '', focusTarget = 'name' } = {}) => {
+        extraRowCounter += 1;
+        const nameErrorId = `extra-charge-name-error-${extraRowCounter}`;
+        const amountErrorId = `extra-charge-amount-error-${extraRowCounter}`;
+
         const row = document.createElement('div');
         row.className = 'extra-charge-row';
 
@@ -257,9 +263,11 @@ document.addEventListener('DOMContentLoaded', () => {
         nameInput.setAttribute('list', 'charge-name-suggestions');
         nameInput.placeholder = 'Charge name (e.g. Balance, Cleaning)';
         nameInput.setAttribute('aria-label', 'Extra charge name');
+        nameInput.setAttribute('aria-describedby', nameErrorId);
         nameInput.value = name;
 
         const nameError = document.createElement('span');
+        nameError.id = nameErrorId;
         nameError.className = 'row-error hidden';
         nameError.setAttribute('role', 'alert');
 
@@ -275,9 +283,11 @@ document.addEventListener('DOMContentLoaded', () => {
         amountInput.step = 'any';
         amountInput.placeholder = 'Amount (Rs)';
         amountInput.setAttribute('aria-label', 'Extra charge amount');
+        amountInput.setAttribute('aria-describedby', amountErrorId);
         amountInput.value = amount;
 
         const amountError = document.createElement('span');
+        amountError.id = amountErrorId;
         amountError.className = 'row-error hidden';
         amountError.setAttribute('role', 'alert');
 
@@ -297,6 +307,9 @@ document.addEventListener('DOMContentLoaded', () => {
         removeBtn.addEventListener('click', () => {
             row.remove();
             updateReceipt();
+            if (addChargeBtn) {
+                addChargeBtn.focus();
+            }
         });
 
         row.appendChild(nameWrap);
@@ -491,6 +504,8 @@ document.addEventListener('DOMContentLoaded', () => {
     // Download receipt image
     const downloadBtn = document.getElementById('download-btn');
     const receiptBox = document.getElementById('receipt');
+
+    if (!downloadBtn || !receiptBox) return;
 
     downloadBtn.addEventListener('click', () => {
         if (typeof html2canvas !== 'function') {
