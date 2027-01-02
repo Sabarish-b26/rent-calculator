@@ -1,4 +1,16 @@
 document.addEventListener('DOMContentLoaded', () => {
+    const {
+        parseFiniteNumber,
+        parseFiniteInt,
+        roundCurrency,
+        formatNumber,
+        formatDateForReceipt,
+        formatReceiptChargeLabel,
+        calculateWaterUsage,
+        calculateReceiptTotal,
+        sanitizeFilenamePart
+    } = window.RentCalc;
+
     const STORAGE_KEY_SUGGESTIONS = 'rent_calc_custom_charge_names_v1';
     const DEFAULT_SUGGESTIONS = [
         'Balance',
@@ -52,78 +64,6 @@ document.addEventListener('DOMContentLoaded', () => {
     const quickChargeChips = document.querySelectorAll('.quick-chip');
     const extraChargesList = document.getElementById('extra-charges-list');
     const chargeSuggestionsList = document.getElementById('charge-name-suggestions');
-
-    /**
-     * Parses a numeric input safely, returning a finite number or fallback.
-     * @param {string|number} value
-     * @param {number} fallback
-     * @returns {number}
-     */
-    const parseFiniteNumber = (value, fallback = 0) => {
-        const parsed = parseFloat(value);
-        return Number.isFinite(parsed) ? parsed : fallback;
-    };
-
-    /**
-     * Parses an integer input safely, returning a finite integer or fallback.
-     * @param {string|number} value
-     * @param {number} fallback
-     * @returns {number}
-     */
-    const parseFiniteInt = (value, fallback = 0) => {
-        const parsed = parseInt(value, 10);
-        return Number.isFinite(parsed) ? parsed : fallback;
-    };
-
-    /**
-     * Rounds currency values to 2 decimal places to prevent floating-point drift.
-     * @param {number} value
-     * @returns {number}
-     */
-    const roundCurrency = (value) => {
-        if (!Number.isFinite(value)) return 0;
-        return Math.round((value + Number.EPSILON) * 100) / 100;
-    };
-
-    /**
-     * Formats numbers using Indian locale grouping.
-     * @param {number} num
-     * @returns {string}
-     */
-    const formatNumber = (num) => {
-        if (!Number.isFinite(num) || num === null) return '0';
-        const normalized = roundCurrency(num) === 0 ? 0 : roundCurrency(num);
-        return normalized.toLocaleString('en-IN', { maximumFractionDigits: 2 });
-    };
-
-    /**
-     * Formats YYYY-MM-DD strings into DD/MM/YY without UTC timezone shifts.
-     * @param {string} dateString
-     * @returns {string}
-     */
-    const formatDateForReceipt = (dateString) => {
-        if (!dateString) return '';
-        const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
-        if (match) {
-            return `${match[3]}/${match[2]}/${match[1].slice(-2)}`;
-        }
-        const d = new Date(dateString);
-        if (Number.isNaN(d.getTime())) return '';
-        const day = String(d.getDate()).padStart(2, '0');
-        const month = String(d.getMonth() + 1).padStart(2, '0');
-        const year = String(d.getFullYear()).slice(-2);
-        return `${day}/${month}/${year}`;
-    };
-
-    /**
-     * Normalizes typed charge names so receipt rows consistently end with " -".
-     * @param {string} rawName
-     * @returns {string}
-     */
-    const formatReceiptChargeLabel = (rawName) => {
-        const cleaned = rawName.trim().replace(/[\s\-–:]+$/, '');
-        return `${cleaned || 'Other'} -`;
-    };
 
     /**
      * Sets default date input to today's local date.
@@ -436,9 +376,8 @@ document.addEventListener('DOMContentLoaded', () => {
         renderExtraReceiptRows(extraCharges);
         const extraTotal = extraCharges.reduce((sum, item) => sum + item.amount, 0);
 
-        const wDiff = Math.max(0, presW - prevW);
-        const waterBill = Math.round(wDiff * rateW) || 0;
-        const total = roundCurrency(rent + waterBill + motor + maintenance + extraTotal);
+        const { diff: wDiff, bill: waterBill } = calculateWaterUsage(prevW, presW, rateW);
+        const total = calculateReceiptTotal({ rent, waterBill, motor, maintenance, extraTotal });
 
         receipt.name.textContent = name || 'Name';
         receipt.date.textContent = `Date: ${formatDateForReceipt(date)}`;
@@ -522,9 +461,8 @@ document.addEventListener('DOMContentLoaded', () => {
             logging: false
         })
             .then((canvas) => {
-                const rawTenant = inputs.name.value.trim() || 'Tenant';
-                const safeTenant = rawTenant.replace(/[\\/:*?"<>|]+/g, '_');
-                const safeDate = (inputs.date.value || 'receipt').replace(/[\\/:*?"<>|]+/g, '-');
+                const safeTenant = sanitizeFilenamePart(inputs.name.value, 'Tenant', '_');
+                const safeDate = sanitizeFilenamePart(inputs.date.value, 'receipt', '-');
 
                 const link = document.createElement('a');
                 link.download = `Receipt_${safeTenant}_${safeDate}.png`;
