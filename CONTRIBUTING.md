@@ -13,4 +13,4 @@ python -m http.server 8000
 - Follow `.editorconfig` defaults (**4 spaces** for HTML/CSS/JS, 2 spaces for Markdown, UTF-8, LF).
 - Use safe DOM APIs (`document.createElement`, `textContent`, `replaceChildren`) rather than `innerHTML` for user-entered values.
 - Preserve `@media print` rules in `css/styles.css`, `prefers-reduced-motion` support, and `aria-describedby` / `aria-live` accessibility hooks.
-- Run `node --check js/main.js` before committing JavaScript changes.
+- Run `node --check js/calculations.js js/main.js` and `node --test tests/calculations.test.js` before committing JavaScript changes.

@@ -20,7 +20,10 @@ Lightweight, zero-build web app for calculating monthly rent, water meter usage,
 ├── css/
 │   └── styles.css  # Responsive layout (desktop ≥ 960px, mobile ≤ 600px) and receipt styling
 └── js/
-    └── main.js     # Calculation logic, validation, localStorage suggestions, and PNG export
+    ├── calculations.js  # Pure calculation, formatting, and filename sanitization helpers
+    └── main.js          # DOM wiring, validation, localStorage suggestions, and PNG export
+└── tests/
+    └── calculations.test.js # Built-in node:test unit tests for calculations.js
 ```
 
 ## Usage Flow
@@ -49,3 +52,11 @@ npx serve .
 ```
 
 Then open `http://localhost:8000`.
+
+## Running Tests
+
+No `npm install` is needed — tests use Node.js's built-in `node:test` runner:
+
+```bash
+node --test tests/calculations.test.js
+```
